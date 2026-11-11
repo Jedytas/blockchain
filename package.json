@@ -1,0 +1,19 @@
+{
+  "name": "labs-blockchain",
+  "private": true,
+  "scripts": {
+    "chain": "anvil --host 127.0.0.1 --port 8545 --state .anvil.json --state-interval 1 --quiet",
+    "compile": "node contracts/compile.cjs"
+  },
+  "devDependencies": {
+    "solc": "0.8.30"
+  },
+  "optionalDependencies": {
+    "@foundry-rs/anvil-win32-amd64": "1.7.1",
+    "@foundry-rs/anvil-linux-amd64": "1.7.1",
+    "@foundry-rs/anvil-linux-arm64": "1.7.1",
+    "@foundry-rs/anvil-darwin-amd64": "1.7.1",
+    "@foundry-rs/anvil-darwin-arm64": "1.7.1"
+  }
+}
+
