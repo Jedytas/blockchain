@@ -2,7 +2,7 @@
 pragma solidity 0.8.30;
 
 contract SampleRegistry {
-    enum Stage { Received, Transit, Stored, Research, Result, Disposed }
+    enum Stage { Received, Transit, Stored, Research, Result, Disposed, Accepted }
 
     struct Record {
         Stage stage;
@@ -41,6 +41,52 @@ contract SampleRegistry {
         samples[id].holder = msg.sender;
         record(id, Stage.Received, bytes32(0));
         emit Registered(id);
+    }
+
+    modifier heldBySender(uint256 id) {
+        Sample storage sample = samples[id];
+        require(sample.holder == msg.sender, "not holder");
+        require(sample.stage != Stage.Transit, "in transit");
+        require(sample.stage != Stage.Disposed, "disposed");
+        _;
+    }
+
+    function transferSample(uint256 id, address recipient) external heldBySender(id) {
+        require(participants[recipient] && recipient != msg.sender, "invalid recipient");
+        require(samples[id].stage != Stage.Research, "research in progress");
+        // До подтверждения за образец отвечает отправитель.
+        samples[id].recipient = recipient;
+        record(id, Stage.Transit, bytes32(0));
+    }
+
+    function confirmReceipt(uint256 id) external {
+        Sample storage sample = samples[id];
+        require(sample.stage == Stage.Transit && sample.recipient == msg.sender, "not recipient");
+        sample.holder = msg.sender;
+        sample.recipient = address(0);
+        record(id, Stage.Accepted, bytes32(0));
+    }
+
+    function storeSample(uint256 id) external heldBySender(id) {
+        Stage stage = samples[id].stage;
+        require(stage != Stage.Stored && stage != Stage.Research, "cannot store");
+        record(id, Stage.Stored, bytes32(0));
+    }
+
+    function startResearch(uint256 id) external heldBySender(id) {
+        require(samples[id].stage != Stage.Research, "already started");
+        record(id, Stage.Research, bytes32(0));
+    }
+
+    function addResearchResult(uint256 id, bytes32 resultHash) external heldBySender(id) {
+        require(samples[id].stage == Stage.Research, "research not started");
+        require(resultHash != bytes32(0), "empty result");
+        record(id, Stage.Result, resultHash);
+    }
+
+    function disposeSample(uint256 id) external heldBySender(id) {
+        require(samples[id].stage != Stage.Research, "research in progress");
+        record(id, Stage.Disposed, bytes32(0));
     }
 
     function getSample(uint256 id) public view returns (Sample memory) {
