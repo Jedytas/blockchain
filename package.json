@@ -2,7 +2,7 @@
   "name": "labs-blockchain",
   "private": true,
   "scripts": {
-    "chain": "anvil --host 127.0.0.1 --port 8545 --state .anvil.json --state-interval 1 --quiet",
+    "chain": "anvil --host 127.0.0.1 --port 8545 --state .anvil.json --state-interval 1 --no-cors --quiet",
     "compile": "node contracts/compile.cjs"
   },
   "devDependencies": {
@@ -16,4 +16,3 @@
     "@foundry-rs/anvil-darwin-arm64": "1.7.1"
   }
 }
-
