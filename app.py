@@ -1,7 +1,13 @@
 import os
 import secrets
+import re
+from threading import Lock
 
-from flask import Flask, abort, request, session
+import qrcode
+from qrcode.image.svg import SvgPathImage
+from requests.exceptions import RequestException
+
+from flask import Flask, Response, abort, request, session
 from web3.exceptions import ContractLogicError, Web3RPCError
 from werkzeug.exceptions import HTTPException
 
@@ -19,7 +25,12 @@ def create_app(folder=ROOT / "instance", url="http://127.0.0.1:8545"):
     )
     registry = Registry(folder / "address", url)
     labs = dict(zip(LABS, registry.accounts))
+    writes = Lock()
     pins = {key: os.getenv(f"LAB_PIN_{key}", str(i) * 4) for i, key in enumerate(LABS, 1)}
+
+    @app.errorhandler(RequestException)
+    def unavailable(error):
+        return {"error": "Нет связи с Anvil. Проверьте локальную сеть."}, 503
 
     @app.errorhandler(HTTPException)
     def http_error(error):
@@ -59,6 +70,70 @@ def create_app(folder=ROOT / "instance", url="http://127.0.0.1:8545"):
     def logout():
         session.clear()
         return current_user()
+
+    def sample_number(sample_id):
+        if not re.fullmatch(r"LAB-[0-9]{5,12}", sample_id):
+            abort(404, "Образец не найден")
+        number = int(sample_id[4:])
+        if not 1 <= number <= registry.count() or sample_id != f"LAB-{number:05d}":
+            abort(404, "Образец не найден")
+        return number
+
+    def text_field(key, limit):
+        value = request.json.get(key)
+        if not isinstance(value, str) or not value.strip() or len(value.strip()) > limit:
+            abort(400, f"Заполните поле, не более {limit} символов")
+        return value.strip()
+
+    @app.get("/api/samples")
+    def samples():
+        return {"samples": [registry.sample(i) for i in range(registry.count(), 0, -1)]}
+
+    @app.post("/api/samples")
+    def register():
+        label = text_field("label", 40)
+        with writes:
+            number = registry.create(label, labs[session["lab"]])
+        return registry.sample(number), 201
+
+    @app.get("/api/samples/<sample_id>")
+    def details(sample_id):
+        number = sample_number(sample_id)
+        with writes:
+            sample = registry.sample(number)
+            sample["history"] = registry.history(number)
+        return sample
+
+    @app.get("/api/samples/<sample_id>/qr.svg")
+    def qr_code(sample_id):
+        sample_number(sample_id)
+        base = os.getenv("PUBLIC_BASE_URL", request.url_root).rstrip("/")
+        image = qrcode.make(f"{base}/samples/{sample_id}", image_factory=SvgPathImage)
+        return Response(image.to_string(), mimetype="image/svg+xml")
+
+    @app.post("/api/samples/<sample_id>/<action>")
+    def change_stage(sample_id, action):
+        number = sample_number(sample_id)
+        actor = labs[session["lab"]]
+        contract = registry.functions
+        commands = {
+            "store": contract.storeSample,
+            "confirm": contract.confirmReceipt,
+            "research": contract.startResearch,
+            "dispose": contract.disposeSample,
+        }
+        if action == "transfer":
+            recipient = request.json.get("recipient")
+            if not isinstance(recipient, str) or recipient not in labs:
+                abort(400, "Выберите получателя")
+            operation = contract.transferSample(number, labs[recipient])
+        elif action in commands:
+            operation = commands[action](number)
+        else:
+            abort(404, "Нет такого действия")
+        with writes:
+            registry.send(operation, actor)
+        return details(sample_id)
 
     return app
 
