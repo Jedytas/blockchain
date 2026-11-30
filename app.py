@@ -12,6 +12,7 @@ from web3.exceptions import ContractLogicError, Web3RPCError
 from werkzeug.exceptions import HTTPException
 
 from registry import ROOT, Registry
+from reports import Reports
 
 LABS = ("A", "B", "C")
 
@@ -25,6 +26,7 @@ def create_app(folder=ROOT / "instance", url="http://127.0.0.1:8545"):
     )
     registry = Registry(folder / "address", url)
     labs = dict(zip(LABS, registry.accounts))
+    reports = Reports(folder / "reports.sqlite")
     writes = Lock()
     pins = {key: os.getenv(f"LAB_PIN_{key}", str(i) * 4) for i, key in enumerate(LABS, 1)}
 
@@ -102,6 +104,7 @@ def create_app(folder=ROOT / "instance", url="http://127.0.0.1:8545"):
         with writes:
             sample = registry.sample(number)
             sample["history"] = registry.history(number)
+            reports.verify(number, sample["history"], "lab" in session)
         return sample
 
     @app.get("/api/samples/<sample_id>/qr.svg")
@@ -110,6 +113,14 @@ def create_app(folder=ROOT / "instance", url="http://127.0.0.1:8545"):
         base = os.getenv("PUBLIC_BASE_URL", request.url_root).rstrip("/")
         image = qrcode.make(f"{base}/samples/{sample_id}", image_factory=SvgPathImage)
         return Response(image.to_string(), mimetype="image/svg+xml")
+
+    @app.post("/api/samples/<sample_id>/result")
+    def add_result(sample_id):
+        number = sample_number(sample_id)
+        text = text_field("text", 2000)
+        with writes:
+            reports.save(registry, number, text, labs[session["lab"]])
+        return details(sample_id)
 
     @app.post("/api/samples/<sample_id>/<action>")
     def change_stage(sample_id, action):
