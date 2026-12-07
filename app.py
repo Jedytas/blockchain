@@ -7,7 +7,7 @@ import qrcode
 from qrcode.image.svg import SvgPathImage
 from requests.exceptions import RequestException
 
-from flask import Flask, Response, abort, request, session
+from flask import Flask, Response, abort, render_template, request, session
 from web3.exceptions import ContractLogicError, Web3RPCError
 from werkzeug.exceptions import HTTPException
 
@@ -145,6 +145,10 @@ def create_app(folder=ROOT / "instance", url="http://127.0.0.1:8545"):
         with writes:
             registry.send(operation, actor)
         return details(sample_id)
+
+    @app.get("/")
+    def index():
+        return render_template("index.html", lab=session.get("lab"), labs=LABS)
 
     return app
 

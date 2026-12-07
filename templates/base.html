@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Реестр образцов{% endblock %} · LabTrace</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="/">
+        <svg width="35" height="38" viewBox="0 0 36 40" fill="none" aria-hidden="true">
+          <path d="M18 1 35 10.5v19L18 39 1 29.5v-19Z" fill="#087568"/>
+          <path d="M14 9h8m-6 0v9l-5 9q-1 3 2 3h10q3 0 2-3l-5-9V9" stroke="white" stroke-width="2.1" stroke-linecap="round"/>
+          <path d="M13 24q3-3 6-1t4 1l2 5H11Z" fill="#94f0ca"/>
+        </svg>
+        LabTrace
+      </a>
+      <span class="network">Локальная сеть</span>
+      {% if lab %}
+        <button class="outline" data-open="login"><span class="avatar">{{ lab }}</span>Лаборатория {{ lab }} ▾</button>
+      {% else %}
+        <button class="outline" data-open="login">Войти</button>
+      {% endif %}
+    </div>
+  </header>
+  <main class="wrap">{% block content %}{% endblock %}</main>
+
+  <dialog id="login">
+    <form data-url="/api/login">
+      <button type="button" class="close" aria-label="Закрыть">×</button>
+      <h2>{{ 'Сменить лабораторию' if lab else 'Вход в реестр' }}</h2>
+      <label>Лаборатория
+        <select name="lab">
+          {% for key in labs %}
+            <option value="{{ key }}" {% if key == lab %}selected{% endif %}>Лаборатория {{ key }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>PIN-код
+        <input type="password" name="pin" inputmode="numeric" autocomplete="current-password" required>
+      </label>
+      <p class="hint">Демо-доступ · A — 1111, B — 2222, C — 3333</p>
+      <button class="primary">Войти</button>
+    </form>
+    {% if lab %}<form data-url="/api/logout"><button class="outline">Выйти из аккаунта</button></form>{% endif %}
+  </dialog>
+  <div id="notice" role="alert" hidden></div>
+</body>
+</html>
