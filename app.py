@@ -146,9 +146,23 @@ def create_app(folder=ROOT / "instance", url="http://127.0.0.1:8545"):
             registry.send(operation, actor)
         return details(sample_id)
 
+    @app.context_processor
+    def page_data():
+        return {
+            "lab": session.get("lab"),
+            "labs": LABS,
+            "account": labs.get(session.get("lab")),
+            "names": {address: f"Лаборатория {key}" for key, address in labs.items()},
+            "stages": {
+                "received": "Получен", "transit": "В пути", "accepted": "Принят",
+                "stored": "На хранении", "research": "На исследовании",
+                "result": "Есть результат", "disposed": "Утилизирован",
+            },
+        }
+
     @app.get("/")
     def index():
-        return render_template("index.html", lab=session.get("lab"), labs=LABS)
+        return render_template("index.html", samples=samples()["samples"])
 
     return app
 

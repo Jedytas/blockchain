@@ -1,4 +1,66 @@
 {% extends "base.html" %}
 {% block content %}
-  <h1>Реестр образцов</h1>
+  <div class="heading">
+    <h1>Реестр образцов <span class="count">{{ samples|length }}</span></h1>
+    <button class="primary" data-open="{{ 'create' if lab else 'login' }}">
+      <span class="plus">+</span> Новый образец
+    </button>
+  </div>
+  <div class="tools">
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+      </svg>
+      <input id="query" type="search" aria-label="Поиск" placeholder="Поиск по номеру или названию">
+    </div>
+    {% if lab %}
+      <select id="scope" aria-label="Участие лаборатории">
+        <option value="all">Все лаборатории</option>
+        <option value="mine">Мои образцы</option>
+        <option value="incoming">К получению</option>
+      </select>
+    {% endif %}
+    <select id="stage" aria-label="Этап">
+      <option value="">Все этапы</option>
+      {% for key, name in stages.items() %}<option value="{{ key }}">{{ name }}</option>{% endfor %}
+    </select>
+  </div>
+  <section class="panel registry" aria-label="Образцы">
+    <div class="row columns">
+      <span>Номер</span><span>Название образца</span><span>Ответственный</span><span>Этап</span>
+    </div>
+    {% for sample in samples %}
+      <a class="row sample" href="/samples/{{ sample.id }}" data-stage="{{ sample.stage }}"
+         data-scope="{{ 'mine' if account == sample.holder else 'incoming' if account == sample.recipient else '' }}">
+        <span class="code">{{ sample.id }}</span>
+        <strong>{{ sample.label }}</strong>
+        <span class="holder">{{ names[sample.holder] }}
+          {% if sample.recipient %} → {{ names[sample.recipient] }}{% endif %}
+        </span>
+        <span class="tag {{ sample.stage }}">{{ stages[sample.stage] }}</span>
+        <span class="arrow">›</span>
+      </a>
+    {% endfor %}
+    <div class="empty" id="empty" {% if samples %}hidden{% endif %}>
+      {% if samples %}
+        <h2>Ничего не найдено</h2><p class="hint">Измените запрос или выберите другой этап.</p>
+      {% else %}
+        <h2>Реестр пока пуст</h2>
+        <p class="hint">{{ 'Нажмите «Новый образец», чтобы начать.' if lab else 'Войдите от имени лаборатории, чтобы добавить первый образец.' }}</p>
+      {% endif %}
+    </div>
+  </section>
+  {% if lab %}
+    <dialog id="create">
+      <form data-url="/api/samples">
+        <button type="button" class="close" aria-label="Закрыть">×</button>
+        <h2>Новый образец</h2>
+        <label>Название образца
+          <input name="label" placeholder="Например, проба воды № 12" maxlength="40" required>
+        </label>
+        <p class="hint">Номер и QR-код появятся после регистрации. Название сохранится в блокчейне. Не указывайте персональные данные.</p>
+        <button class="primary">Зарегистрировать</button>
+      </form>
+    </dialog>
+  {% endif %}
 {% endblock %}

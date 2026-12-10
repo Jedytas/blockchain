@@ -35,3 +35,26 @@ async function submitForm(event) {
 for (const form of document.querySelectorAll("form[data-url]")) {
   form.onsubmit = submitForm;
 }
+
+const search = document.querySelector("#query");
+if (search) {
+  const stage = document.querySelector("#stage");
+  const scope = document.querySelector("#scope");
+  const rows = document.querySelectorAll(".sample");
+
+  function filterSamples() {
+    const query = search.value.toLowerCase().trim();
+    let visible = 0;
+    for (const row of rows) {
+      const match = row.textContent.toLowerCase().includes(query);
+      const sameStage = !stage.value || stage.value === row.dataset.stage;
+      const sameScope = !scope || scope.value === "all" || scope.value === row.dataset.scope;
+      row.hidden = !(match && sameStage && sameScope);
+      if (!row.hidden) visible++;
+    }
+    document.querySelector("#empty").hidden = visible > 0;
+  }
+  search.oninput = stage.onchange = filterSamples;
+  if (scope) scope.onchange = filterSamples;
+  filterSamples();
+}
