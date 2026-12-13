@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ sample.id }}{% endblock %}
+{% block content %}
+  {% set api = "/api/samples/" + sample.id %}
+  {% set events = {
+    "received": "Образец получен", "transit": "Передан в другую лабораторию",
+    "accepted": "Получение подтверждено", "stored": "Помещён на хранение",
+    "research": "Начато исследование", "result": "Результат зарегистрирован",
+    "disposed": "Образец утилизирован"
+  } %}
+  <a class="back" href="/">← Все образцы</a>
+  <div class="summary">
+    <span class="code">{{ sample.id }}</span>
+    <span class="tag {{ sample.stage }}">{{ stages[sample.stage] }}</span>
+  </div>
+  <h1 class="label">{{ sample.label }}</h1>
+  <div class="layout">
+    <section class="panel history">
+      <h2>История образца</h2>
+      {% if problems %}
+        <p class="error">Обнаружено расхождение с записью в блокчейне</p>
+      {% else %}
+        <p class="valid">✓ История без нарушений</p>
+      {% endif %}
+      <ol>
+        {% for event in sample.history|reverse %}
+          <li>
+            <strong>{{ events[event.stage] }}</strong>
+            <div class="actor">{{ names[event.actor] }}
+              {% if event.recipient %} → {{ names[event.recipient] }}{% endif %}
+            </div>
+            <time>{{ event.time|event_time }} UTC</time>
+            {% if event.hash %}
+              {% if event.check == "missing" %}
+                <p class="error">Текст результата отсутствует</p>
+              {% elif event.check == "changed" %}
+                <p class="error">Текст изменён. Контрольная сумма не совпадает.</p>
+              {% else %}
+                {% if event.text %}<p class="report">{{ event.text }}</p>{% endif %}
+                <small class="valid">Результат совпадает с записью в блокчейне</small>
+              {% endif %}
+              <details><summary>SHA-256 результата</summary><code>{{ event.hash }}</code></details>
+            {% endif %}
+            <details><summary>Адрес участника</summary><code>{{ event.actor }}</code></details>
+          </li>
+        {% endfor %}
+      </ol>
+    </section>
+    <aside>
+      <section class="panel custody">
+        <p class="hint">Ответственный</p>
+        <h2>{{ names[sample.holder] }}</h2>
+        {% if sample.recipient %}
+          <p>Ожидается приём · {{ names[sample.recipient] }}</p>
+        {% endif %}
+      </section>
+      <section class="panel sticker">
+        <img src="{{ api }}/qr.svg" alt="QR-код {{ sample.id }}" width="154" height="154">
+        <strong class="code">{{ sample.id }}</strong>
+        <button id="print" class="outline">Печать этикетки</button>
+      </section>
+    </aside>
+  </div>
+{% endblock %}

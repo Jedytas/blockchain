@@ -1,6 +1,7 @@
 import os
-import secrets
 import re
+import secrets
+from datetime import datetime, timezone
 from threading import Lock
 
 import qrcode
@@ -163,6 +164,16 @@ def create_app(folder=ROOT / "instance", url="http://127.0.0.1:8545"):
     @app.get("/")
     def index():
         return render_template("index.html", samples=samples()["samples"])
+
+    @app.template_filter("event_time")
+    def event_time(timestamp):
+        return datetime.fromtimestamp(timestamp, timezone.utc).strftime("%d.%m.%Y · %H:%M:%S")
+
+    @app.get("/samples/<sample_id>")
+    def card(sample_id):
+        sample = details(sample_id)
+        problems = any(event.get("check") in ("missing", "changed") for event in sample["history"])
+        return render_template("sample.html", sample=sample, problems=problems)
 
     return app
 

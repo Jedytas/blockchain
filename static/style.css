@@ -145,3 +145,40 @@ dialog h2 { padding-right: 22px }
   .row strong, .holder { grid-column: 1 / -1 }
   .row .tag { grid-column: 2; grid-row: 1; justify-self: end }
 }
+
+.back { font-size: 14px; font-weight: 600 }
+.summary { display: flex; align-items: center; gap: 12px; margin: 24px 0 9px }
+.label, .report, code { overflow-wrap: anywhere }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 24px; margin-top: 28px; align-items: start }
+.layout .panel { padding: 25px }
+.history h2 { margin-bottom: 5px }
+.valid { color: var(--green); font-size: 14px }
+.history ol { list-style: none; padding: 0; margin: 26px 0 0 6px }
+.history li { position: relative; padding: 0 0 24px 27px; border-left: 2px solid #d5e7e4 }
+.history li:last-child { padding-bottom: 0; border-color: transparent }
+.history li::before {
+  content: ""; position: absolute; left: -7px; top: 5px;
+  height: 8px; width: 8px; background: white; border: 2px solid #82aea6; border-radius: 50%;
+}
+.history li:first-child::before { background: var(--green); border-color: var(--green); box-shadow: 0 0 0 4px #e0f3ea }
+.actor { margin: 3px 0; font-size: 14px }
+time, details { font-size: 13px; color: var(--muted) }
+details { margin-top: 6px }
+summary { cursor: pointer }
+.report { margin: 10px 0; padding: 12px; background: #f4f8f8; border-radius: 8px; white-space: pre-wrap }
+aside, .sticker { display: grid; gap: 17px }
+.sticker { justify-items: center; gap: 10px }
+.sticker button { width: 100%; margin-top: 6px }
+@media (max-width: 760px) {
+  .layout { grid-template-columns: minmax(0, 1fr) }
+  .layout .panel { padding: 19px }
+  .layout, .layout aside { display: flex; flex-direction: column; align-items: stretch }
+  .layout aside { display: contents }
+  .custody { order: -1 }
+}
+@media print {
+  header, main > :not(.layout), .history, .custody, #print, #notice, dialog { display: none !important }
+  body { background: white }
+  .layout, main { margin: 0; padding: 0; display: block }
+  .layout .sticker { width: 50mm; padding: 2mm; box-shadow: none; border: 0; gap: 1mm }
+}

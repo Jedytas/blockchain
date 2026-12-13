@@ -58,3 +58,6 @@ if (search) {
   if (scope) scope.onchange = filterSamples;
   filterSamples();
 }
+
+const printButton = document.querySelector("#print");
+if (printButton) printButton.onclick = () => window.print();
