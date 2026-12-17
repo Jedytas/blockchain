@@ -182,3 +182,11 @@ aside, .sticker { display: grid; gap: 17px }
   .layout, main { margin: 0; padding: 0; display: block }
   .layout .sticker { width: 50mm; padding: 2mm; box-shadow: none; border: 0; gap: 1mm }
 }
+
+.actions { display: grid; gap: 9px; margin-top: 20px }
+.actions form:not(dialog form) { display: grid; gap: 14px }
+.actions:empty { display: none }
+textarea { resize: vertical }
+.danger { color: #aa423a }
+.danger:hover { background: #fff3ef }
+dialog #notice { position: static; transform: none; margin-top: 12px; width: auto }

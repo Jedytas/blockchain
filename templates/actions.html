@@ -1,0 +1,51 @@
+{% set stage = sample.stage %}
+{% if stage == "disposed" %}
+  <p class="hint">История закрыта после утилизации.</p>
+{% elif not lab %}
+  <button class="primary" data-open="login">Войти в лабораторию</button>
+{% elif stage == "transit" %}
+  {% if account == sample.recipient %}
+    <form data-url="{{ api }}/confirm">
+      <button class="primary">Подтвердить получение</button>
+    </form>
+  {% endif %}
+{% elif account == sample.holder %}
+  {% if stage == "research" %}
+    <form data-url="{{ api }}/result">
+      <label>Результат исследования
+        <textarea name="text" rows="4" maxlength="2000" required></textarea>
+      </label>
+      <button class="primary">Сохранить результат</button>
+    </form>
+  {% else %}
+    <form data-url="{{ api }}/research">
+      <button class="primary">Начать исследование</button>
+    </form>
+    {% if stage != "stored" %}
+      <form data-url="{{ api }}/store">
+        <button class="outline">Поместить на хранение</button>
+      </form>
+    {% endif %}
+    <button class="outline" data-open="transfer">Передать образец</button>
+    <dialog id="transfer">
+      <form data-url="{{ api }}/transfer">
+        <button type="button" class="close" aria-label="Закрыть">×</button>
+        <h2>Передача образца</h2>
+        <label>Получатель
+          <select name="recipient" required>
+            {% for key in labs if key != lab %}
+              <option value="{{ key }}">Лаборатория {{ key }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <p class="hint">До подтверждения получателем ответственность остаётся у отправителя.</p>
+        <button class="primary">Передать</button>
+      </form>
+    </dialog>
+    <form data-url="{{ api }}/dispose" data-confirm="Утилизировать {{ sample.id }}? Добавлять записи после этого будет нельзя.">
+      <button class="danger">Утилизировать</button>
+    </form>
+  {% endif %}
+{% else %}
+  <p class="hint">Действия доступны ответственной лаборатории.</p>
+{% endif %}

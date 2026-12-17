@@ -1,17 +1,20 @@
 import hashlib
 
-from registry import ROOT, Registry
+from registry import Registry
+from tests.network import test_network
 
-registry = Registry(ROOT / "instance/address")
-sender, recipient, _ = registry.accounts
-contract = registry.functions
+# Отдельная сеть позволяет повторять пример без записей в основном журнале.
+with test_network() as (folder, url):
+    registry = Registry(folder / "address", url)
+    sender, recipient, _ = registry.accounts
+    contract = registry.functions
 
-number = registry.create("Демонстрационная проба", sender)
-registry.send(contract.transferSample(number, recipient), sender)
-registry.send(contract.confirmReceipt(number), recipient)
-registry.send(contract.startResearch(number), recipient)
-digest = hashlib.sha256("Пример результата".encode()).digest()
-registry.send(contract.addResearchResult(number, digest), recipient)
+    number = registry.create("Демонстрационная проба", sender)
+    registry.send(contract.transferSample(number, recipient), sender)
+    registry.send(contract.confirmReceipt(number), recipient)
+    registry.send(contract.startResearch(number), recipient)
+    digest = hashlib.sha256("Пример результата".encode()).digest()
+    registry.send(contract.addResearchResult(number, digest), recipient)
 
-for record in registry.history(number):
-    print(record["stage"], record["actor"], record["hash"] or "-")
+    for record in registry.history(number):
+        print(record["stage"], record["actor"], record["hash"] or "-")

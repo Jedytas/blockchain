@@ -53,6 +53,7 @@
         {% if sample.recipient %}
           <p>Ожидается приём · {{ names[sample.recipient] }}</p>
         {% endif %}
+        <div class="actions">{% include "actions.html" %}</div>
       </section>
       <section class="panel sticker">
         <img src="{{ api }}/qr.svg" alt="QR-код {{ sample.id }}" width="154" height="154">
